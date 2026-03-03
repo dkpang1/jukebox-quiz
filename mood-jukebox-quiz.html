@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mood Jukebox</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #161618;
+    --border: #2a2a2e;
+    --text: #f0ede8;
+    --muted: #7a7a82;
+    --accent: #f5c842;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(245,200,66,0.08) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .shell { position: relative; z-index: 1; width: 100%; max-width: 520px; }
+  .header { text-align: center; margin-bottom: 36px; animation: fadeUp 0.6s ease both; }
+  .header-label {
+    font-size: 11px; font-weight: 500;
+    letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 10px;
+  }
+  .header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(52px, 14vw, 80px);
+    letter-spacing: 0.04em; line-height: 0.9;
+  }
+  .header p { margin-top: 12px; font-size: 14px; color: var(--muted); font-weight: 300; }
+  .progress-wrap { display: flex; gap: 8px; margin-bottom: 28px; animation: fadeUp 0.6s 0.1s ease both; }
+  .progress-pip { flex: 1; height: 3px; background: var(--border); border-radius: 99px; transition: background 0.3s; }
+  .progress-pip.active { background: var(--accent); }
+  .progress-pip.done { background: rgba(245,200,66,0.4); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px 24px; }
+  .q-number { font-size: 11px; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  .q-text { font-size: clamp(17px, 4.5vw, 20px); font-weight: 500; line-height: 1.4; margin-bottom: 22px; }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option-btn {
+    background: transparent; border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 18px; color: var(--text); font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 400; cursor: pointer; text-align: left;
+    transition: border-color 0.2s, background 0.2s, transform 0.15s;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .opt-letter {
+    width: 26px; height: 26px; border-radius: 8px; background: var(--border);
+    color: var(--muted); font-size: 12px; font-weight: 500;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    transition: background 0.2s, color 0.2s;
+  }
+  .option-btn:hover { border-color: var(--accent); transform: translateX(4px); }
+  .option-btn:hover .opt-letter { background: var(--accent); color: #000; }
+  .option-btn.selected { border-color: var(--accent); background: rgba(245,200,66,0.07); }
+  .option-btn.selected .opt-letter { background: var(--accent); color: #000; }
+  .next-btn {
+    width: 100%; margin-top: 20px; padding: 15px; background: var(--accent); color: #000;
+    border: none; border-radius: 12px; font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 500; cursor: pointer; letter-spacing: 0.04em;
+    transition: opacity 0.2s, transform 0.15s; display: none;
+  }
+  .next-btn.visible { display: block; }
+  .next-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+  .result-page { display: none; animation: fadeUp 0.6s ease both; text-align: center; }
+  .result-page.show { display: block; }
+  .disk-wrap { position: relative; width: 200px; height: 200px; margin: 0 auto 28px; }
+  .disk { width: 200px; height: 200px; border-radius: 50%; position: relative; animation: spin 8s linear infinite; }
+  .disk::after {
+    content: ''; position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%); width: 38px; height: 38px;
+    border-radius: 50%; background: var(--bg); border: 3px solid rgba(255,255,255,0.08);
+  }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .disk-badge {
+    position: absolute; bottom: -8px; right: -8px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 6px 12px; font-size: 12px; font-weight: 500; letter-spacing: 0.1em;
+    color: var(--muted); text-transform: uppercase;
+  }
+  .result-mood {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(42px, 12vw, 64px); letter-spacing: 0.06em; line-height: 1; margin-bottom: 8px;
+  }
+  .result-subtitle {
+    font-size: 14px; color: var(--muted); font-weight: 300; margin-bottom: 24px;
+    line-height: 1.6; max-width: 320px; margin-left: auto; margin-right: auto;
+  }
+  .result-tags { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 28px; }
+  .tag {
+    background: var(--border); border-radius: 99px; padding: 6px 14px;
+    font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .disk-info-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; text-align: left; margin-bottom: 24px; }
+  .dib-label { font-size: 11px; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .dib-value { font-size: 18px; font-weight: 500; }
+  .retry-btn {
+    background: transparent; border: 1px solid var(--border); border-radius: 12px;
+    padding: 13px 28px; color: var(--muted); font-family: 'DM Sans', sans-serif;
+    font-size: 14px; cursor: pointer; transition: border-color 0.2s, color 0.2s; letter-spacing: 0.04em;
+  }
+  .retry-btn:hover { border-color: var(--text); color: var(--text); }
+  .quiz-wrap.hidden { display: none; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  .slide-in { animation: fadeUp 0.4s ease both; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="header">
+    <div class="header-label">Mood Sensing</div>
+    <h1>JUKEBOX</h1>
+    <p>Answer 3 questions. Get your disk.</p>
+  </div>
+
+  <div class="quiz-wrap" id="quizWrap">
+    <div class="progress-wrap">
+      <div class="progress-pip active" id="pip0"></div>
+      <div class="progress-pip" id="pip1"></div>
+      <div class="progress-pip" id="pip2"></div>
+    </div>
+    <div class="card" id="questionCard">
+      <div class="q-number" id="qNumber"></div>
+      <div class="q-text" id="qText"></div>
+      <div class="options" id="optionsWrap"></div>
+      <button class="next-btn" id="nextBtn">Continue &#8594;</button>
+    </div>
+  </div>
+
+  <div class="result-page" id="resultPage">
+    <div class="disk-wrap">
+      <div class="disk" id="resultDisk"></div>
+      <div class="disk-badge" id="diskBadge"></div>
+    </div>
+    <div class="result-mood" id="resultMood"></div>
+    <div class="result-subtitle" id="resultSubtitle"></div>
+    <div class="result-tags" id="resultTags"></div>
+    <div class="disk-info-box">
+      <div class="dib-label">Your Disk Color</div>
+      <div class="dib-value" id="diskColorName"></div>
+    </div>
+    <button class="retry-btn" id="retryBtn">&#8635; Take it again</button>
+  </div>
+
+</div>
+<script>
+  var questions = [
+    {
+      text: "Right now, my energy level feels:",
+      options: [
+        { label: "Very low \u2014 barely here", value: 0 },
+        { label: "Somewhat low \u2014 coasting along", value: 1 },
+        { label: "Neutral \u2014 right in the middle", value: 2 },
+        { label: "Somewhat high \u2014 ready to move", value: 3 },
+        { label: "Very high \u2014 fully charged", value: 4 }
+      ]
+    },
+    {
+      text: "My current mood feels:",
+      options: [
+        { label: "Unpleasant \u2014 something's weighing on me", value: 0 },
+        { label: "Slightly unpleasant \u2014 a little off", value: 1 },
+        { label: "Neutral \u2014 just existing", value: 2 },
+        { label: "Pleasant \u2014 pretty good overall", value: 3 },
+        { label: "Very pleasant \u2014 genuinely great", value: 4 }
+      ]
+    },
+    {
+      text: "Pick a setting that feels closest to right now:",
+      options: [
+        { label: "Library at midnight \u2014 quiet, still", value: "low-neg" },
+        { label: "Beach at sunset \u2014 calm, reflective", value: "low-pos" },
+        { label: "Dance floor \u2014 loud, alive", value: "high-pos" },
+        { label: "Stadium before the game \u2014 tense, electric", value: "high-neg" }
+      ]
+    }
+  ];
+
+  var outcomes = {
+    melancholic: {
+      mood: "MELANCHOLIC",
+      subtitle: "Low energy, heavy feeling. Music that sits with you \u2014 not rushes past you.",
+      tags: ["Introspective", "Low Energy", "Heavy"],
+      gradient: "conic-gradient(from 0deg, #2b2d42, #3d3d5c, #2b2d42, #1e1e30, #2b2d42)",
+      glow: "rgba(80,80,120,0.45)",
+      colorName: "Deep Indigo",
+      code: "D-01"
+    },
+    calm: {
+      mood: "CALM",
+      subtitle: "Low energy, warm feeling. Easy, ambient, drifting sounds.",
+      tags: ["Peaceful", "Low Energy", "Warm"],
+      gradient: "conic-gradient(from 0deg, #3a7d6c, #52a98e, #3a7d6c, #2d6358, #3a7d6c)",
+      glow: "rgba(82,169,142,0.4)",
+      colorName: "Sea Glass Green",
+      code: "C-02"
+    },
+    euphoric: {
+      mood: "EUPHORIC",
+      subtitle: "High energy, great mood. You're the main character right now.",
+      tags: ["Upbeat", "High Energy", "Joyful"],
+      gradient: "conic-gradient(from 0deg, #f5c842, #f0a500, #f5c842, #fce38a, #f5c842)",
+      glow: "rgba(245,200,66,0.55)",
+      colorName: "Solar Gold",
+      code: "E-03"
+    },
+    intense: {
+      mood: "INTENSE",
+      subtitle: "High energy, sharp edge. Driven, focused, something to prove.",
+      tags: ["Focused", "High Energy", "Sharp"],
+      gradient: "conic-gradient(from 0deg, #c0392b, #e74c3c, #c0392b, #922b21, #c0392b)",
+      glow: "rgba(231,76,60,0.5)",
+      colorName: "Blood Red",
+      code: "I-04"
+    }
+  };
+
+  var currentQ = 0;
+  var answers = [];
+  var selected = null;
+
+  function renderQuestion() {
+    var q = questions[currentQ];
+    document.getElementById('qNumber').textContent = 'Question ' + (currentQ + 1) + ' of 3';
+    document.getElementById('qText').textContent = q.text;
+    var wrap = document.getElementById('optionsWrap');
+    wrap.innerHTML = '';
+    var letters = ['A','B','C','D','E'];
+    q.options.forEach(function(opt, i) {
+      var btn = document.createElement('button');
+      btn.className = 'option-btn';
+      var span = document.createElement('span');
+      span.className = 'opt-letter';
+      span.textContent = letters[i];
+      btn.appendChild(span);
+      btn.appendChild(document.createTextNode(opt.label));
+      (function(b, v) {
+        b.addEventListener('click', function() { selectOption(b, v); });
+      })(btn, opt.value);
+      wrap.appendChild(btn);
+    });
+    document.getElementById('nextBtn').classList.remove('visible');
+    selected = null;
+    updateProgress();
+    var card = document.getElementById('questionCard');
+    card.classList.remove('slide-in');
+    void card.offsetWidth;
+    card.classList.add('slide-in');
+  }
+
+  function selectOption(btn, value) {
+    document.querySelectorAll('.option-btn').forEach(function(b) { b.classList.remove('selected'); });
+    btn.classList.add('selected');
+    selected = value;
+    document.getElementById('nextBtn').classList.add('visible');
+  }
+
+  function updateProgress() {
+    for (var i = 0; i < 3; i++) {
+      var pip = document.getElementById('pip' + i);
+      pip.className = 'progress-pip';
+      if (i < currentQ) pip.classList.add('done');
+      else if (i === currentQ) pip.classList.add('active');
+    }
+  }
+
+  document.getElementById('nextBtn').addEventListener('click', function() {
+    if (selected === null) return;
+    answers.push(selected);
+    currentQ++;
+    if (currentQ < questions.length) {
+      renderQuestion();
+    } else {
+      showResult();
+    }
+  });
+
+  function determineOutcome() {
+    var energy = answers[0];
+    var mood = answers[1];
+    var setting = answers[2];
+    if (setting === 'high-pos') return 'euphoric';
+    if (setting === 'high-neg') return 'intense';
+    if (setting === 'low-pos') return 'calm';
+    if (setting === 'low-neg') return 'melancholic';
+    var highEnergy = energy >= 3;
+    var positive = mood >= 3;
+    if (highEnergy && positive) return 'euphoric';
+    if (highEnergy && !positive) return 'intense';
+    if (!highEnergy && positive) return 'calm';
+    return 'melancholic';
+  }
+
+  function showResult() {
+    var key = determineOutcome();
+    var o = outcomes[key];
+    document.getElementById('quizWrap').classList.add('hidden');
+    var rp = document.getElementById('resultPage');
+    rp.classList.add('show');
+    var disk = document.getElementById('resultDisk');
+    disk.style.background = o.gradient;
+    disk.style.boxShadow = '0 0 70px ' + o.glow;
+    document.getElementById('diskBadge').textContent = o.code;
+    document.getElementById('resultMood').textContent = o.mood;
+    document.getElementById('resultSubtitle').textContent = o.subtitle;
+    var tagsEl = document.getElementById('resultTags');
+    tagsEl.innerHTML = '';
+    o.tags.forEach(function(t) {
+      var span = document.createElement('span');
+      span.className = 'tag';
+      span.textContent = t;
+      tagsEl.appendChild(span);
+    });
+    document.getElementById('diskColorName').textContent = o.colorName;
+  }
+
+  document.getElementById('retryBtn').addEventListener('click', function() {
+    currentQ = 0; answers = []; selected = null;
+    document.getElementById('resultPage').classList.remove('show');
+    document.getElementById('quizWrap').classList.remove('hidden');
+    renderQuestion();
+  });
+
+  renderQuestion();
+</script>
+</body>
+</html>

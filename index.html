@@ -146,6 +146,7 @@
     padding: 30px 24px 24px;
     box-shadow: var(--shadow);
     backdrop-filter: blur(14px);
+    scroll-margin-top: 16px;
   }
   .card::before {
     content: '';
@@ -503,6 +504,25 @@
   var answers = [];
   var selected = null;
 
+  function bringQuestionCardIntoView(behavior) {
+    var card = document.getElementById('questionCard');
+    var nextBtn = document.getElementById('nextBtn');
+    var cardRect = card.getBoundingClientRect();
+    var nextRect = nextBtn.getBoundingClientRect();
+    var viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+    var topOffset = 16;
+    var targetTop = window.scrollY + cardRect.top - topOffset;
+    var shouldScrollUp = cardRect.top < topOffset;
+    var shouldScrollDown = nextBtn.classList.contains('visible') && nextRect.bottom > viewportHeight - 16;
+
+    if (!shouldScrollUp && !shouldScrollDown) return;
+
+    window.scrollTo({
+      top: Math.max(0, targetTop),
+      behavior: behavior || 'smooth'
+    });
+  }
+
   function renderQuestion() {
     var q = questions[currentQ];
     document.getElementById('qNumber').textContent = 'Question ' + (currentQ + 1) + ' of 3';
@@ -530,6 +550,9 @@
     card.classList.remove('slide-in');
     void card.offsetWidth;
     card.classList.add('slide-in');
+    requestAnimationFrame(function() {
+      bringQuestionCardIntoView(currentQ === 0 ? 'auto' : 'smooth');
+    });
   }
 
   function selectOption(btn, value) {
@@ -537,6 +560,10 @@
     btn.classList.add('selected');
     selected = value;
     document.getElementById('nextBtn').classList.add('visible');
+    requestAnimationFrame(function() {
+      bringQuestionCardIntoView('smooth');
+      document.getElementById('nextBtn').focus({ preventScroll: true });
+    });
   }
 
   function updateProgress() {

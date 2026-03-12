@@ -62,6 +62,25 @@
     width: 100%;
     max-width: 560px;
   }
+  .page-footer {
+    margin-top: 18px;
+    padding: 18px 6px 0;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.7;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+  .page-footer a {
+    color: #c85e42;
+    font-weight: 700;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(200, 94, 66, 0.24);
+  }
+  .page-footer a:hover {
+    color: var(--text);
+    border-bottom-color: rgba(45, 31, 57, 0.25);
+  }
   .shell::before,
   .shell::after {
     content: '';
@@ -411,6 +430,11 @@
     </div>
     <button class="retry-btn" id="retryBtn">&#8635; Take it again</button>
   </div>
+
+  <footer class="page-footer">
+    <p>by Muju Box</p>
+    <p><a href="https://github.com/dkpang1/jukebox-quiz" target="_blank" rel="noreferrer">View the project on GitHub</a></p>
+  </footer>
 
 </div>
 <script>

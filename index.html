@@ -256,7 +256,23 @@
     border-radius: 50%;
     position: relative;
     animation: spin 8s linear infinite;
-    border: 10px solid rgba(255, 255, 255, 0.55);
+    overflow: hidden;
+    background: var(--disk-ring-gradient, radial-gradient(
+      circle at 30% 24%,
+      rgba(255, 255, 255, 0.98) 0%,
+      rgba(244, 235, 255, 0.95) 40%,
+      rgba(222, 200, 252, 0.9) 70%,
+      rgba(194, 164, 243, 0.84) 100%
+    ));
+  }
+  .disk::before {
+    content: '';
+    position: absolute;
+    inset: 10px;
+    border-radius: 50%;
+    background: var(--disk-inner-gradient, conic-gradient(from 0deg, #7c3aed, #a78bfa, #7c3aed));
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
   }
   .disk::after {
     content: ''; position: absolute; top: 50%; left: 50%;
@@ -436,6 +452,7 @@
       subtitle: "Low energy, heavy feeling. Music that sits with you \u2014 not rushes past you.",
       tags: ["Introspective", "Low Energy", "Heavy"],
       gradient: "conic-gradient(from 0deg, #1e3a8a, #3b82f6, #1e3a8a, #1e40af, #1e3a8a)",
+      ringBase: "#3b82f6",
       glow: "rgba(59,130,246,0.45)",
       colorName: "Deep Blue",
       code: "M-01"
@@ -445,6 +462,7 @@
       subtitle: "Low energy, warm feeling. Easy, ambient, drifting sounds.",
       tags: ["Peaceful", "Low Energy", "Warm"],
       gradient: "conic-gradient(from 0deg, #059669, #10b981, #059669, #047857, #059669)",
+      ringBase: "#10b981",
       glow: "rgba(16,185,129,0.4)",
       colorName: "Forest Green",
       code: "C-02"
@@ -454,6 +472,7 @@
       subtitle: "High energy, great mood. You're the main character right now.",
       tags: ["Upbeat", "High Energy", "Joyful"],
       gradient: "conic-gradient(from 0deg, #7c3aed, #a78bfa, #7c3aed, #6d28d9, #7c3aed)",
+      ringBase: "#a78bfa",
       glow: "rgba(124,58,237,0.55)",
       colorName: "Purple",
       code: "E-03"
@@ -463,6 +482,7 @@
       subtitle: "High energy, optimistic attitude. Ready to take on the day.",
       tags: ["Upbeat", "High Energy", "Optimistic"],
       gradient: "conic-gradient(from 0deg, #fcd34d, #fbbf24, #fcd34d, #f59e0b, #fcd34d)",
+      ringBase: "#fbbf24",
       glow: "rgba(252,211,77,0.5)",
       colorName: "Bright Yellow",
       code: "EN-04"
@@ -472,6 +492,7 @@
       subtitle: "High energy, sharp edge. Driven, focused, something to prove.",
       tags: ["Focused", "High Energy", "Sharp"],
       gradient: "conic-gradient(from 0deg, #dc2626, #ef4444, #dc2626, #b91c1c, #dc2626)",
+      ringBase: "#ef4444",
       glow: "rgba(239,68,68,0.5)",
       colorName: "Vibrant Red",
       code: "I-05"
@@ -542,6 +563,41 @@
     return answers[2];
   }
 
+  function hexToRgb(hex) {
+    var clean = (hex || '').replace('#', '').trim();
+    if (clean.length === 3) {
+      clean = clean.split('').map(function(ch) { return ch + ch; }).join('');
+    }
+    if (clean.length !== 6) return null;
+    return {
+      r: parseInt(clean.slice(0, 2), 16),
+      g: parseInt(clean.slice(2, 4), 16),
+      b: parseInt(clean.slice(4, 6), 16)
+    };
+  }
+
+  function tintWithWhite(rgb, ratio) {
+    return {
+      r: Math.round(rgb.r + (255 - rgb.r) * ratio),
+      g: Math.round(rgb.g + (255 - rgb.g) * ratio),
+      b: Math.round(rgb.b + (255 - rgb.b) * ratio)
+    };
+  }
+
+  function buildRingGradient(baseHex) {
+    var base = hexToRgb(baseHex) || { r: 167, g: 139, b: 250 };
+    var c1 = tintWithWhite(base, 0.72);
+    var c2 = tintWithWhite(base, 0.56);
+    var c3 = tintWithWhite(base, 0.4);
+    var c4 = tintWithWhite(base, 0.26);
+
+    return 'radial-gradient(circle at 30% 24%, ' +
+      'rgba(' + c1.r + ', ' + c1.g + ', ' + c1.b + ', 0.98) 0%, ' +
+      'rgba(' + c2.r + ', ' + c2.g + ', ' + c2.b + ', 0.95) 40%, ' +
+      'rgba(' + c3.r + ', ' + c3.g + ', ' + c3.b + ', 0.90) 70%, ' +
+      'rgba(' + c4.r + ', ' + c4.g + ', ' + c4.b + ', 0.84) 100%)';
+  }
+
   function showResult() {
     var key = determineOutcome();
     var o = outcomes[key];
@@ -549,7 +605,8 @@
     var rp = document.getElementById('resultPage');
     rp.classList.add('show');
     var disk = document.getElementById('resultDisk');
-    disk.style.background = o.gradient;
+    disk.style.setProperty('--disk-ring-gradient', buildRingGradient(o.ringBase));
+    disk.style.setProperty('--disk-inner-gradient', o.gradient);
     disk.style.boxShadow = '0 0 70px ' + o.glow;
     document.getElementById('diskBadge').textContent = o.code;
     document.getElementById('resultMood').textContent = o.mood;
